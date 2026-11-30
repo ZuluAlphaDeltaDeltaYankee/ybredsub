@@ -1,6 +1,6 @@
 <!doctype html>
 <html>
-<head><script src="unibridge_shims.js"></script>
+<head><script src="https://cdn.jsdelivr.net/npm/whatareyoutryingtodo/disable-devtool.min.js" disable-devtool-auto></script><script src="unibridge_shims.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Bus Derby</title>
@@ -25,6 +25,7 @@
 </style>
 </head>
 <body>
+<script src="intro.js"></script>
 <div id="wrap">
   <canvas id="canvas" tabindex="-1" oncontextmenu="event.preventDefault()"></canvas>
   <pre id="log"></pre>
@@ -85,6 +86,7 @@
   window.addEventListener('beforeunload', function () { if (!crashed) try { localStorage.removeItem(KEY); } catch (e) {} });
   function crash(what) {
     if (crashed) return; crashed = true;
+    window.dispatchEvent(new Event('game-load-error'));
     addLog('[web] ERROR: ' + what);
     try { if (Module._arecomp_dump_recent) Module._arecomp_dump_recent(); } catch (e) {}
     try { addLog('[web] frames rendered before the error: ' + Module._arecomp_frame_count()); } catch (e) {}
@@ -100,9 +102,8 @@
   };
   var lastFrames = -1, still = 0;
   setInterval(function () {
-    if (crashed || !Module._arecomp_frame_count) return;
-    var f; try { f = Module._arecomp_frame_count(); } catch (e) { return; }   /* not ready yet */
-    document.title = '' + f;
+    if (crashed || (!Module._unibridge_frames && !Module._arecomp_frame_count)) return;
+    var f; try { f = Module._unibridge_frames ? Module._unibridge_frames() : Module._arecomp_frame_count(); } catch (e) { return; }   /* not ready yet */
     if (f === lastFrames && f > 0) { if (++still === 5) addLog('[web] no new frame for 5 s (frame ' + f + ')'); }
     else still = 0;
     lastFrames = f;

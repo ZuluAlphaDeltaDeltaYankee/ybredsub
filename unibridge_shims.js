@@ -104,26 +104,33 @@
   // ---- loading text, bottom centre: preparing -> downloading (MB and %) -> starting -> gone once frames are drawn
   (function () {
     var el = document.createElement("div"), bar = document.createElement("div"), fill = document.createElement("div"), txt = document.createElement("div");
-    el.style.cssText = "position:fixed;left:50%;bottom:4%;transform:translateX(-50%);z-index:2147483647;pointer-events:none;min-width:260px;max-width:80vw;" +
-      "padding:10px 18px 12px;border-radius:14px;background:rgba(10,12,18,.78);color:#fff;font:600 14px/1.3 -apple-system,system-ui,Segoe UI,Roboto,sans-serif;" +
-      "text-align:center;letter-spacing:.2px;box-shadow:0 4px 18px rgba(0,0,0,.45);transition:opacity .6s";
-    bar.style.cssText = "margin-top:8px;height:5px;border-radius:3px;background:rgba(255,255,255,.2);overflow:hidden";
-    fill.style.cssText = "height:100%;width:0;background:#ffb100;border-radius:3px;transition:width .2s";
+    el.id = "game-loader";
+    el.setAttribute("role", "status");
+    el.style.cssText = "width:min(340px,78vw);margin:22px auto 0;pointer-events:none;color:#b5bdd3;" +
+      "font:400 11px/1.6 ui-monospace,monospace;text-align:center;letter-spacing:.08em;transition:opacity .6s";
+    bar.style.cssText = "margin-top:14px;height:2px;border-radius:2px;background:rgba(185,205,255,.13);overflow:hidden";
+    fill.style.cssText = "height:100%;width:0;background:linear-gradient(90deg,#9dbaff,#eef3ff,#c7adff);box-shadow:0 0 12px #b9cdff80;border-radius:2px;transition:width .3s ease";
     bar.appendChild(fill); el.appendChild(txt); el.appendChild(bar); txt.textContent = "Loading\u2026";
-    (document.body || document.documentElement).appendChild(el);
+    function mountLoader() {
+      var intro = document.querySelector(".loading-intro");
+      if (intro) intro.appendChild(el);
+      else (document.body || document.documentElement).appendChild(el);
+    }
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mountLoader, { once: true });
+    else mountLoader();
     var gone = false, frames = 0;
     function mb(n) { return (n / 1048576).toFixed(0); }
     setInterval(function () {
       if (gone) return;
       var M = window.Module, fc = 0; try { fc = M && M._unibridge_frames ? M._unibridge_frames() : (M && M._arecomp_frame_count ? M._arecomp_frame_count() : 0); } catch (e) {}
-      if (fc > 60) { gone = true; el.style.opacity = "0"; setTimeout(function () { el.remove(); }, 900); return; }
+      if (fc > 60) { window.dispatchEvent(new Event("game-ready")); gone = true; el.style.opacity = "0"; setTimeout(function () { el.remove(); }, 900); return; }
       var p = window.__ubProg;
       if (window.__ubWaitReload) { txt.textContent = "Preparing\u2026"; fill.style.width = "5%"; }
       else if (p && p.done < p.total) { var pc = p.done / p.total * 100; txt.textContent = "Downloading game files\u2026 " + mb(p.done) + " / " + mb(p.total) + " MB (" + pc.toFixed(0) + "%)"; fill.style.width = pc + "%"; }
       else {   // files are here; the engine still unpacks data and compiles shaders: creep the bar, say so honestly
         if (!window.__ubT0) window.__ubT0 = Date.now();
         var t = (Date.now() - window.__ubT0) / 1000;
-        txt.textContent = fc > 0 ? "Starting the game\u2026" : "Loading game data\u2026 (about 15 seconds)";
+        txt.textContent = fc > 0 ? "Starting the game\u2026" : "Loading game data\u2026";
         fill.style.width = (fc > 0 ? 96 : 40 + 54 * (1 - Math.exp(-t / 9))) + "%";
       }
     }, 150);
